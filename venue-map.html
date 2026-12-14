@@ -15,7 +15,9 @@
       --green:#2e7d5c; --red:#8B2000;
     }
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); margin: 0; color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); margin: 0; color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; max-width: 100vw; }
+    html { overflow-x: hidden; }
+    .leaflet-popup-content-wrapper { max-width: 76vw; } .leaflet-popup-content { max-width: 70vw; word-wrap: break-word; }
 
     .topbar { background: #A07018; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; color: #fff; flex-wrap: wrap; gap: 10px; flex-shrink: 0; z-index: 500; }
     .topbar h1 { font-size: 1.05rem; margin: 0; }
@@ -37,12 +39,12 @@
     .map-banner { position: absolute; left: 50%; transform: translateX(-50%); top: 10px; z-index: 450; background: #fff3cd; color: #7a5a00; border: 1px solid #ffe08a; border-radius: 8px; padding: 7px 14px; font-size: 0.8rem; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.15); display: none; max-width: 90%; text-align: center; }
     @media (max-width: 800px) {
       .main { flex-direction: column; overflow-y: auto; }
-      .main > div:first-child { flex: 0 0 48vh !important; min-height: 280px; }
+      .main > div:first-child { flex: 0 0 48vh !important; flex: 0 0 48dvh !important; min-height: 280px; width: 100%; max-width: 100vw; overflow: hidden; }
       .side-panel { width: 100%; border-left: none; border-top: 1.5px solid var(--border); flex: 1 0 auto; max-height: none; }
       .venue-list { max-height: 30vh; }
       .venue-detail.open { flex: none; overflow: visible; }
       .side-panel.has-detail .venue-list { flex: none; }
-      body { overflow: auto; height: auto; min-height: 100vh; }
+      body { overflow-x: hidden; overflow-y: auto; height: auto; min-height: 100dvh; }
     }
     .loading-overlay { position: absolute; inset: 0; background: var(--card); display: flex; align-items: center; justify-content: center; z-index: 400; color: var(--muted); }
     .loading-overlay.hidden { display: none; }
@@ -300,7 +302,7 @@
           '<div class="popup-row">Capacity: ' + (v.capacity||'–') + '</div>' +
           '<div class="popup-row">Budget: ' + budgetLabel(v) + '</div>' +
           '<div class="popup-row">Last contacted: ' + contactLabel(v.last_contact_date) + '</div>',
-          { maxWidth: 220 }
+          { maxWidth: 200, autoPanPadding: [24, 70] }
         );
         marker.on('click', function(){ selectVenue(v.id); });
         marker.addTo(map);
@@ -344,7 +346,7 @@
       renderList();
 
       var item = document.getElementById('item-'+id);
-      if (item) item.scrollIntoView({ behavior:'smooth', block:'nearest' });
+      if (item) { var lst = document.getElementById('venueList'); if (lst) lst.scrollTop = Math.max(0, item.offsetTop - lst.offsetTop - 8); }
 
       if (v.latitude != null && v.longitude != null) {
         var lat=parseFloat(v.latitude), lng=parseFloat(v.longitude);
