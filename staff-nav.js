@@ -37,7 +37,12 @@
       '.gm-menu.open .gm-menu-panel{display:block;}' +
       '.gm-menu-panel a{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #eee;color:#A07018;font:600 .95rem "Segoe UI",Arial,sans-serif;text-decoration:none;}' +
       '.gm-menu-panel a:last-child{border-bottom:none;} .gm-menu-panel a.on{background:#A07018;color:#fff;}' +
-      '@media (max-width:760px){.gm-staffnav{display:none;}.gm-menu{display:block;}}' +
+      '.gm-topact{display:none;gap:8px;align-items:center;margin-left:auto;}' +
+      '.gm-topact button{background:rgba(0,0,0,.2);color:#fff;border:none;border-radius:6px;padding:8px 14px;font:600 .82rem "Segoe UI",Arial,sans-serif;cursor:pointer;}' +
+      '@media (max-width:760px){.gm-staffnav{display:none;}.gm-menu{display:block;}' +
+      '.topbar.gm-simple{flex-wrap:nowrap !important;}' +
+      '.topbar.gm-simple > *:not(.gm-brand):not(.gm-topact){display:none !important;}' +
+      '.topbar.gm-simple .gm-topact{display:flex;}}' +
       '@media print{.gm-menu{display:none;}}';
     document.head.appendChild(style);
 
@@ -73,6 +78,31 @@
 
     if (!window.gmChatBadgeRefresh) { var cb = document.createElement('script'); cb.src = 'chat-badge.js'; document.head.appendChild(cb); }
     var top = document.querySelector('.topbar');
+    // Phones: the top bar keeps only the name, a Back button (one screen back) and Sign Out;
+    // everything else is in the menu below it.
+    if (top && top.firstElementChild) {
+      top.firstElementChild.classList.add('gm-brand');
+      var act = document.createElement('div');
+      act.className = 'gm-topact';
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.innerHTML = '&larr; Back';
+      back.onclick = function () { if (window.history.length > 1) window.history.back(); else window.location.href = isAdmin ? 'admin-dashboard.html' : 'dashboard.html'; };
+      var out = document.createElement('button');
+      out.type = 'button';
+      out.textContent = 'Sign Out';
+      out.onclick = async function () {
+        if (typeof window.logout === 'function') return window.logout();
+        if (typeof window.signOut === 'function') return window.signOut();
+        try { await sb.auth.signOut(); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+        window.location.href = 'login.html';
+      };
+      act.appendChild(back); act.appendChild(out);
+      top.appendChild(act);
+      top.classList.add('gm-simple');
+    }
+
     if (top && top.parentNode) { top.parentNode.insertBefore(bar, top.nextSibling); top.parentNode.insertBefore(menu, bar.nextSibling); }
     else { document.body.insertBefore(bar, document.body.firstChild); document.body.insertBefore(menu, bar.nextSibling); }
   } catch (e) { /* page works without it */ }
