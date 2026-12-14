@@ -64,25 +64,31 @@ var IDLE_MINUTES = 30;
 })();
 
 // ── Phone: keep the Gig Matrix name visible while scrolling ──────────────────
-// On a phone the full top bar scrolls away. Once it is off the screen, show a slim gold bar with the
-// name under the status bar. Tapping it scrolls back to the top. Not shown on wide screens.
+// On a phone the top bar scrolls up and its first row (name and role badge) slips under the status bar.
+// As soon as the page is scrolled, show a slim gold bar with that same name and badge under the status bar.
+// Tapping it scrolls back to the top. Not shown on wide screens.
 document.addEventListener('DOMContentLoaded', function () {
   try {
     var tb = document.querySelector('.topbar');
-    if (!tb || !window.IntersectionObserver || !window.matchMedia('(max-width:760px)').matches) return;
+    if (!tb || !window.matchMedia('(max-width:760px)').matches) return;
+    var h1 = tb.querySelector('h1');
     var bar = document.createElement('div');
     bar.id = 'gm-minibar';
-    bar.textContent = 'Gig Matrix';
+    if (h1) bar.innerHTML = h1.innerHTML; else bar.textContent = 'Gig Matrix';
     bar.style.cssText = 'position:fixed;left:0;right:0;top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));height:40px;background:#A07018;color:#fff;' +
-      "font:700 1rem 'Segoe UI',Arial,sans-serif;display:flex;align-items:center;padding:0 16px;z-index:2147482999;box-shadow:0 2px 6px rgba(0,0,0,.25);" +
+      "font:700 1.05rem 'Segoe UI',Arial,sans-serif;display:flex;align-items:center;gap:8px;padding:0 16px;z-index:2147482999;box-shadow:0 2px 6px rgba(0,0,0,.25);" +
       'opacity:0;visibility:hidden;transition:opacity .15s;cursor:pointer;';
     bar.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
     document.body.appendChild(bar);
-    new IntersectionObserver(function (entries) {
-      var gone = !entries[0].isIntersecting;
-      bar.style.opacity = gone ? '1' : '0';
-      bar.style.visibility = gone ? 'visible' : 'hidden';
-    }, { rootMargin: '-40px 0px 0px 0px', threshold: 0 }).observe(tb);
+    var shown = false;
+    function check() {
+      var on = (window.pageYOffset || document.documentElement.scrollTop || 0) > 6;
+      if (on === shown) return;
+      shown = on;
+      bar.style.opacity = on ? '1' : '0';
+      bar.style.visibility = on ? 'visible' : 'hidden';
+    }
+    window.addEventListener('scroll', check, { passive: true });
+    check();
   } catch (e) {}
 });
-
