@@ -29,7 +29,16 @@
       '.gm-staffnav{display:flex;justify-content:safe center;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:10px 16px;background:#f2ede4;border-bottom:1px solid #d4c4a0;}' +
       '.gm-staffnav a{flex:0 0 132px;width:132px;box-sizing:border-box;justify-content:center;display:flex;align-items:center;gap:6px;padding:8px 8px;border-radius:9px;border:1.5px solid #d4c4a0;background:#faf8f4;color:#A07018;font:600 0.78rem "Segoe UI",Arial,sans-serif;text-decoration:none;white-space:nowrap;}' +
       '.gm-staffnav a:hover{background:#A07018;color:#fff;border-color:#A07018;}' +
-      '.gm-staffnav a.on{background:#A07018;color:#fff;border-color:#A07018;}';
+      '.gm-staffnav a.on{background:#A07018;color:#fff;border-color:#A07018;}' +
+      '.gm-menu{display:none;position:relative;background:#f2ede4;border-bottom:1px solid #d4c4a0;padding:8px 12px;}' +
+      '.gm-menu-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:9px;border:1.5px solid #d4c4a0;background:#faf8f4;color:#A07018;font:700 .92rem "Segoe UI",Arial,sans-serif;cursor:pointer;text-align:left;}' +
+      '.gm-menu-btn .ico{font-size:1.25rem;line-height:1;} .gm-menu-btn .cur{flex:1;} .gm-menu-btn .chev{font-size:.8rem;opacity:.7;}' +
+      '.gm-menu-panel{display:none;position:absolute;left:12px;right:12px;top:calc(100% - 4px);background:#fff;border:1.5px solid #d4c4a0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:2147481000;overflow:hidden;}' +
+      '.gm-menu.open .gm-menu-panel{display:block;}' +
+      '.gm-menu-panel a{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #eee;color:#A07018;font:600 .95rem "Segoe UI",Arial,sans-serif;text-decoration:none;}' +
+      '.gm-menu-panel a:last-child{border-bottom:none;} .gm-menu-panel a.on{background:#A07018;color:#fff;}' +
+      '@media (max-width:760px){.gm-staffnav{display:none;}.gm-menu{display:block;}}' +
+      '@media print{.gm-menu{display:none;}}';
     document.head.appendChild(style);
 
     var bar = document.createElement('nav');
@@ -43,9 +52,28 @@
       return '<a href="' + it.href + '"' + (on ? ' class="on"' : '') + '><span>' + it.icon + '</span>' + it.label + '</a>';
     }).join('');
 
+    // Phones: one tidy "menu" button instead of a row of buttons you have to scroll sideways
+    function isOn(it) {
+      return (it.key === 'mine') ? (path === 'bookings.html' && mine)
+           : (it.key === 'dash') ? (path === (isAdmin ? 'admin-dashboard.html' : 'dashboard.html'))
+           : (it.key === 'bookings.html') ? (path === 'bookings.html' && !mine)
+           : path === it.key;
+    }
+    var curItem = items.filter(isOn)[0];
+    var menu = document.createElement('div');
+    menu.className = 'gm-menu';
+    menu.innerHTML =
+      '<button type="button" class="gm-menu-btn" aria-haspopup="true" aria-expanded="false"><span class="ico">&#9776;</span><span class="cur">' + (curItem ? curItem.icon + ' ' + curItem.label : 'Menu') + '</span><span class="chev">&#9662;</span></button>' +
+      '<nav class="gm-menu-panel" aria-label="Main navigation">' +
+      items.map(function (it) { return '<a href="' + it.href + '"' + (isOn(it) ? ' class="on"' : '') + '><span>' + it.icon + '</span>' + it.label + '</a>'; }).join('') + '</nav>';
+    var mbtn = menu.querySelector('.gm-menu-btn');
+    mbtn.onclick = function (e) { e.stopPropagation(); var o = menu.classList.toggle('open'); mbtn.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+    document.addEventListener('click', function (e) { if (!menu.contains(e.target)) { menu.classList.remove('open'); mbtn.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu.classList.remove('open'); });
+
     if (!window.gmChatBadgeRefresh) { var cb = document.createElement('script'); cb.src = 'chat-badge.js'; document.head.appendChild(cb); }
     var top = document.querySelector('.topbar');
-    if (top && top.parentNode) top.parentNode.insertBefore(bar, top.nextSibling);
-    else document.body.insertBefore(bar, document.body.firstChild);
+    if (top && top.parentNode) { top.parentNode.insertBefore(bar, top.nextSibling); top.parentNode.insertBefore(menu, bar.nextSibling); }
+    else { document.body.insertBefore(bar, document.body.firstChild); document.body.insertBefore(menu, bar.nextSibling); }
   } catch (e) { /* page works without it */ }
 })();
