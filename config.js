@@ -47,3 +47,15 @@ var IDLE_MINUTES = 30;
     window.location.href = 'login.html?timeout=1';
   }, 30000);
 })();
+
+// ── Phone app: keep the page out from under the status bar and the gesture bar ──
+// In the Android app the page is drawn edge-to-edge, so the clock and battery icons sat on top of the
+// top bar. The app tells the page how tall the system bars are (--safe-area-inset-*); in a normal
+// browser those are 0, so this changes nothing there.
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    'html{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));background:#A07018;}' +
+    '.bottom-nav{bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) !important;}';
+  document.head.appendChild(st);
+})();
