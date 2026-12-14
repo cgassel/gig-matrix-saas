@@ -70,7 +70,15 @@ var IDLE_MINUTES = 30;
 document.addEventListener('DOMContentLoaded', function () {
   try {
     var tb = document.querySelector('.topbar');
-    if (!tb || !window.matchMedia('(max-width:760px)').matches) return;
+    if (!tb) return;
+    // A top bar that already stays pinned (admin dashboard): keep it pinned just BELOW the status bar,
+    // with its buttons, and skip the slim bar.
+    var pos = window.getComputedStyle(tb).position;
+    if (pos === 'sticky' || pos === 'fixed') {
+      tb.style.setProperty('top', 'var(--safe-area-inset-top,env(safe-area-inset-top,0px))', 'important');
+      return;
+    }
+    if (!window.matchMedia('(max-width:760px)').matches) return;
     var h1 = tb.querySelector('h1');
     var bar = document.createElement('div');
     bar.id = 'gm-minibar';
