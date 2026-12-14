@@ -62,3 +62,27 @@ var IDLE_MINUTES = 30;
     'html::after{content:"";position:fixed;bottom:0;left:0;right:0;height:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));background:#f0ebe0;z-index:2147483000;pointer-events:none;}';
   document.head.appendChild(st);
 })();
+
+// ── Phone: keep the Gig Matrix name visible while scrolling ──────────────────
+// On a phone the full top bar scrolls away. Once it is off the screen, show a slim gold bar with the
+// name under the status bar. Tapping it scrolls back to the top. Not shown on wide screens.
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    var tb = document.querySelector('.topbar');
+    if (!tb || !window.IntersectionObserver || !window.matchMedia('(max-width:760px)').matches) return;
+    var bar = document.createElement('div');
+    bar.id = 'gm-minibar';
+    bar.textContent = 'Gig Matrix';
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));height:40px;background:#A07018;color:#fff;' +
+      "font:700 1rem 'Segoe UI',Arial,sans-serif;display:flex;align-items:center;padding:0 16px;z-index:2147482999;box-shadow:0 2px 6px rgba(0,0,0,.25);" +
+      'opacity:0;visibility:hidden;transition:opacity .15s;cursor:pointer;';
+    bar.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    document.body.appendChild(bar);
+    new IntersectionObserver(function (entries) {
+      var gone = !entries[0].isIntersecting;
+      bar.style.opacity = gone ? '1' : '0';
+      bar.style.visibility = gone ? 'visible' : 'hidden';
+    }, { rootMargin: '-40px 0px 0px 0px', threshold: 0 }).observe(tb);
+  } catch (e) {}
+});
+
