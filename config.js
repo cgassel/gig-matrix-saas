@@ -56,6 +56,9 @@ var IDLE_MINUTES = 30;
   var st = document.createElement('style');
   st.textContent =
     'html{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));background:#A07018;}' +
-    '.bottom-nav{bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) !important;}';
+    '.bottom-nav{bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) !important;}' +
+    // Solid strips over the status bar and gesture bar, so page content that scrolls up or down never shows behind them
+    'html::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));background:#A07018;z-index:2147483000;pointer-events:none;}' +
+    'html::after{content:"";position:fixed;bottom:0;left:0;right:0;height:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));background:#f0ebe0;z-index:2147483000;pointer-events:none;}';
   document.head.appendChild(st);
 })();
