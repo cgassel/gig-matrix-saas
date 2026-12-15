@@ -40,10 +40,11 @@
     @media (max-width: 800px) {
       .main { flex-direction: column; overflow-y: auto; }
       .main > div:first-child { flex: 0 0 48vh !important; flex: 0 0 48dvh !important; min-height: 280px; width: 100%; max-width: 100vw; overflow: hidden; }
-      .side-panel { width: 100%; border-left: none; border-top: 1.5px solid var(--border); flex: 1 0 auto; max-height: none; }
-      .venue-list { max-height: 30vh; }
-      .venue-detail.open { flex: none; overflow: visible; }
-      .side-panel.has-detail .venue-list { flex: none; }
+      .side-panel { width: 100% !important; max-width: 100% !important; border-left: none !important; border-top: 1.5px solid var(--border); flex: 1 0 auto !important; max-height: none; }
+      .venue-list { max-height: 30vh; flex: none !important; }
+      .venue-detail.open { flex: none !important; overflow: visible !important; }
+      .side-panel.has-detail .venue-list { flex: none !important; }
+      .stats-footer { gap: 10px; justify-content: space-between; }
       body { overflow-x: hidden; overflow-y: auto; height: auto; min-height: 100dvh; }
     }
     .loading-overlay { position: absolute; inset: 0; background: var(--card); display: flex; align-items: center; justify-content: center; z-index: 400; color: var(--muted); }
