@@ -59,6 +59,19 @@
       <button type="submit" id="portalSubmitBtn">Log In</button>
     </form>
 
+    <div class="footer-link" id="forgotLinkRow" style="margin-top:14px;"><a href="#" onclick="showForgot(); return false;">Forgot username or password?</a></div>
+
+    <!-- Forgot username / password -->
+    <form id="forgotForm" class="form-panel">
+      <div style="font-size:.95rem;font-weight:800;color:#A07018;margin-bottom:6px;">Forgot your username or password?</div>
+      <div class="subtitle" id="forgotHelp" style="margin-bottom:0;"></div>
+      <label id="forgotLabel">Email</label>
+      <input type="text" id="forgotId" required autocomplete="username" placeholder="">
+      <button type="submit" id="forgotBtn">Email me my login help</button>
+      <div class="footer-link"><a href="#" onclick="hideForgot(); return false;">&larr; Back to log in</a></div>
+    </form>
+    <div id="forgotDone" class="error" style="display:none;background:#e8f5e9;color:#1b5e20;border-color:#c8e6c9;"></div>
+
     <div class="error" id="errorMsg"></div>
 
     <div class="footer-link" id="teamFooter">Need a login? Ask your administrator to set one up for you.</div>
@@ -74,6 +87,55 @@
       document.getElementById('teamFooter').style.display = which === 'team' ? 'block' : 'none';
       document.getElementById('errorMsg').style.display = 'none';
     }
+
+    var currentTab = 'team';
+    var _switch = switchLoginTab;
+    switchLoginTab = function(which) { currentTab = which; hideForgot(true); _switch(which); };
+
+    function showForgot() {
+      var team = currentTab === 'team';
+      document.getElementById('teamForm').classList.remove('active');
+      document.getElementById('portalForm').classList.remove('active');
+      document.getElementById('forgotForm').classList.add('active');
+      document.getElementById('forgotLinkRow').style.display = 'none';
+      document.getElementById('teamFooter').style.display = 'none';
+      document.getElementById('errorMsg').style.display = 'none';
+      document.getElementById('forgotDone').style.display = 'none';
+      document.getElementById('forgotLabel').textContent = team ? 'Your email address' : 'Your username, or the email on file';
+      document.getElementById('forgotId').placeholder = team ? 'you@example.com' : 'username or email';
+      document.getElementById('forgotHelp').textContent = team
+        ? 'Your username is the email address your administrator set up for you. We will email you that and a link to choose a new password.'
+        : 'We will email your username and a link to choose a new password to the email address your booking agent has on file for your band or venue.';
+    }
+    function hideForgot(silent) {
+      document.getElementById('forgotForm').classList.remove('active');
+      document.getElementById('forgotDone').style.display = 'none';
+      document.getElementById('forgotLinkRow').style.display = 'block';
+      if (!silent) {
+        document.getElementById(currentTab === 'team' ? 'teamForm' : 'portalForm').classList.add('active');
+        document.getElementById('teamFooter').style.display = currentTab === 'team' ? 'block' : 'none';
+      }
+    }
+    document.getElementById('forgotForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var btn = document.getElementById('forgotBtn');
+      var id = document.getElementById('forgotId').value.trim();
+      btn.disabled = true; btn.textContent = 'Sending\u2026';
+      document.getElementById('errorMsg').style.display = 'none';
+      try {
+        var r = await sb.functions.invoke('account-recovery', { body: { action: 'request', identifier: id } });
+        if (r.error) throw r.error;
+        var d = document.getElementById('forgotDone');
+        d.textContent = 'If that matches an account, an email is on its way to the address we have on file. It can take a few minutes \u2014 check your spam or Promotions folder. If nothing arrives, contact your administrator' + (currentTab === 'portal' ? ' or booking agent' : '') + '.';
+        d.style.display = 'block';
+        document.getElementById('forgotForm').classList.remove('active');
+        document.getElementById('forgotLinkRow').style.display = 'block';
+        document.getElementById('teamFooter').style.display = 'none';
+      } catch (err) {
+        showLoginError('Could not send right now. Please try again in a minute.');
+      }
+      btn.disabled = false; btn.textContent = 'Email me my login help';
+    });
 
     function showLoginError(msg) {
       var el = document.getElementById('errorMsg');

@@ -493,6 +493,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="config.js"></script>
+  <script src="account.js"></script>
   <script src="trial-banner.js"></script>
   <script src="booking-money.js"></script>
   <script>
@@ -1293,17 +1294,36 @@
       allProfiles.forEach(function(p) {
         if (p.removed_at) {
           gone += '<div class="team-row" style="opacity:.65;"><div><div class="team-name">' + esc(p.name) + ' <span style="font-size:0.7rem;color:#8B2000;font-weight:700;">REMOVED</span></div><div class="team-email">' + esc(p.email||'') + '</div></div>' +
-            '<div style="display:flex;gap:8px;"><button class="add-team-btn" style="background:#6b5e48;" onclick="restoreMember(\'' + p.id + '\')">Restore</button>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><button class="add-team-btn" style="background:#6b5e48;" onclick="restoreMember(\'' + p.id + '\')">Restore</button>' +
+            '<button class="add-team-btn" style="background:#A07018;" onclick="adminSetPassword(\'' + p.id + '\')">Set password</button>' +
             '<button onclick="openRemoveMember(\'' + p.id + '\', true)" style="background:none;border:1.5px solid #8B2000;color:#8B2000;padding:5px 12px;border-radius:7px;font-weight:700;font-size:0.76rem;cursor:pointer;">Delete permanently</button></div></div>';
           return;
         }
         h += '<div class="team-row"><div><div class="team-name">' + esc(p.name) + (p.id === currentProfileId ? ' <span style="font-size:0.7rem;color:#6b5e48;">(you)</span>' : '') + '</div><div class="team-email">' + esc(p.email||'') + '</div></div>' +
           '<div style="display:flex;align-items:center;gap:10px;"><span class="role-pill ' + esc(p.role) + '">' + esc(roleLabel(p.role)) + '</span>' +
-          (p.id === currentProfileId ? '' : '<button onclick="openRemoveMember(\'' + p.id + '\')" style="background:none;border:1.5px solid #8B2000;color:#8B2000;padding:5px 12px;border-radius:7px;font-weight:700;font-size:0.76rem;cursor:pointer;">Remove</button>') +
+          (p.id === currentProfileId ? '' : '<button class="add-team-btn" style="background:#A07018;" onclick="adminSetPassword(\'' + p.id + '\')">Set password</button><button onclick="openRemoveMember(\'' + p.id + '\')" style="background:none;border:1.5px solid #8B2000;color:#8B2000;padding:5px 12px;border-radius:7px;font-weight:700;font-size:0.76rem;cursor:pointer;">Remove</button>') +
           '</div></div>';
       });
       if (gone) h += '<div style="padding:10px 20px 4px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#6b5e48;background:#f2ede4;">Removed team members</div>' + gone;
       el.innerHTML = h;
+    }
+
+    function adminSetPassword(id) {
+      var p = allProfiles.find(function(x){ return x.id === id; });
+      if (!p) return;
+      window.gmPasswordModal({
+        title: 'Set a new password',
+        intro: '<strong>' + esc(p.name) + '</strong><br>Username: <strong>' + esc(p.email || '') + '</strong> (their email address)<br><br>Passwords are stored scrambled, so an old password can never be shown. Choose a new one and give it to them' + (p.removed_at ? '. They are currently removed &mdash; press Restore first if they should be able to log in' : '') + '.',
+        fields: [ { id: 'nw', label: 'New password (at least 8 characters)', autocomplete: 'new-password' } ],
+        submitText: 'Set password',
+        successText: '\u2713 New password set for ' + (p.name || 'this person') + '.',
+        onSubmit: async function(v) {
+          if (!v.nw || v.nw.length < 8) throw new Error('Password must be at least 8 characters.');
+          var r = await sb.functions.invoke('admin-remove-user', { body: { action: 'set_password', profileId: id, password: v.nw } });
+          if (r.error) { var m = r.error.message; try { var j = await r.error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
+          if (r.data && r.data.error) throw new Error(r.data.error);
+        }
+      });
     }
 
     function openTeamModal() {

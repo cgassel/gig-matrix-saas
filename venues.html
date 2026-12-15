@@ -767,6 +767,15 @@
       document.getElementById('vPortalUsername').value = '';
       document.getElementById('vPortalPassword').value = '';
       document.getElementById('portalLoginStatus').textContent = '';
+      if (isAdm) {
+        sb.rpc('admin_get_portal_login', { p_owner_type: 'venue', p_owner_id: id }).then(function(r) {
+          if (editingVenueId !== id || r.error || !r.data) return;
+          document.getElementById('vPortalUsername').value = r.data;
+          var st = document.getElementById('portalLoginStatus');
+          st.style.color = '#6b5e48';
+          st.textContent = 'Current username shown. Passwords are stored scrambled and cannot be viewed \u2014 type a new password to reset it.';
+        });
+      }
 
       document.getElementById('vCategory').value       = v.category || 'Club';
       document.getElementById('vCompanyName').value     = v.company_name || '';
