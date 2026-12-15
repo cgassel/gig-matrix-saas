@@ -21,7 +21,8 @@
       { href: 'bookings.html?mine=1', icon: '📅', label: 'My Bookings', key: 'mine' },
       { href: 'contracts.html', icon: '📋', label: 'Contracts', key: 'contracts.html' },
       { href: 'messages.html', icon: '💬', label: 'Messages', key: 'messages.html' },
-      { href: 'advertising.html', icon: '📣', label: 'Advertising', key: 'advertising.html' }
+      { href: 'advertising.html', icon: '📣', label: 'Advertising', key: 'advertising.html' },
+      { href: 'help.html', icon: '❓', label: 'Help', key: 'help.html' }
     ];
 
     var style = document.createElement('style');

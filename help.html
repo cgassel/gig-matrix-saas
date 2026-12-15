@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help — Gig Matrix</title>
+<script src="supabase.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  :root { --gold:#A07018; --gold2:#7A5210; --bg:#f0ebe0; --card:#fff; --border:#d4c4a0; --text:#1a1408; --muted:#6b5e48; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); margin:0; line-height:1.55; }
+  .topbar { background:var(--gold); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:var(--safe-area-inset-top,env(safe-area-inset-top,0px)); z-index:100; }
+  .topbar h1 { font-size:1.05rem; margin:0; }
+  .topbar button { background:rgba(0,0,0,.2); color:#fff; border:none; border-radius:6px; padding:8px 14px; font-weight:600; font-size:.82rem; font-family:inherit; cursor:pointer; white-space:nowrap; }
+  .wrap { max-width:860px; margin:0 auto; padding:16px 14px 60px; }
+  .intro { color:var(--muted); font-size:.92rem; margin:4px 0 14px; }
+  .search { width:100%; padding:11px 13px; border:1.5px solid var(--border); border-radius:10px; font-size:.95rem; font-family:inherit; background:#fff; }
+  .search:focus { outline:none; border-color:var(--gold); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 14px; }
+  .tab { flex:1 1 auto; padding:10px 12px; border:1.5px solid var(--border); background:#fff; color:var(--gold); border-radius:10px; font-weight:700; font-size:.84rem; cursor:pointer; font-family:inherit; }
+  .tab.on { background:var(--gold); color:#fff; border-color:var(--gold); }
+  .manual { display:none; }
+  .manual.on { display:block; }
+  .manual > h2 { font-size:1.25rem; color:var(--gold2); margin:6px 0 4px; }
+  details { background:var(--card); border:1.5px solid var(--border); border-radius:12px; margin:10px 0; overflow:hidden; }
+  summary { cursor:pointer; padding:13px 16px; font-weight:700; color:var(--gold); list-style:none; display:flex; align-items:center; gap:10px; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:'\25B8'; font-size:.9rem; transition:transform .15s; }
+  details[open] > summary::before { transform:rotate(90deg); }
+  details[open] > summary { border-bottom:1px solid var(--border); background:#faf6ec; }
+  .body { padding:6px 18px 16px; font-size:.93rem; }
+  .body h4 { margin:16px 0 4px; font-size:.9rem; color:var(--gold2); }
+  .body p { margin:8px 0; }
+  .body ol, .body ul { margin:6px 0 8px 0; padding-left:22px; }
+  .body li { margin:4px 0; }
+  .note { background:#fff8e1; border-left:4px solid #C8960C; border-radius:6px; padding:9px 12px; margin:10px 0; font-size:.88rem; }
+  .warn { background:#fdecea; border-left:4px solid #8B2000; border-radius:6px; padding:9px 12px; margin:10px 0; font-size:.88rem; }
+  .tip { background:#e8f5e9; border-left:4px solid #2e7d32; border-radius:6px; padding:9px 12px; margin:10px 0; font-size:.88rem; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:.85rem; }
+  th, td { border:1px solid var(--border); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#f2ede4; }
+  .tw { overflow-x:auto; }
+  kbd, .btn { display:inline-block; background:rgba(160,112,24,.12); color:var(--gold2); border:1px solid rgba(160,112,24,.35); border-radius:6px; padding:0 7px; font-weight:700; font-size:.85em; white-space:nowrap; }
+  .none { display:none; text-align:center; color:var(--muted); padding:24px; }
+  .foot { text-align:center; color:var(--muted); font-size:.82rem; margin-top:24px; }
+  .foot a { color:var(--gold); font-weight:600; }
+  @media print { .topbar, .search, .tabs, .foot { display:none !important; } .manual { display:none !important; } .manual.on { display:block !important; } details { break-inside:avoid; } details > .body { display:block !important; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>Gig Matrix &mdash; Help</h1>
+  <div style="display:flex;gap:8px;">
+    <button onclick="goBack()">&larr; Back</button>
+    <button onclick="window.print()" title="Print this manual">Print</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="intro" id="intro">Step-by-step instructions for every part of Gig Matrix. Pick your manual below, or search for a word like <b>password</b>, <b>contract</b> or <b>availability</b>.</div>
+  <input class="search" id="q" type="search" placeholder="Search the help&hellip;" oninput="runSearch()">
+  <div class="tabs" id="tabs">
+    <button class="tab" data-m="admin" onclick="showManual('admin')">Administrators</button>
+    <button class="tab" data-m="agent" onclick="showManual('agent')">Booking Agents</button>
+    <button class="tab" data-m="band" onclick="showManual('band')">Bands</button>
+    <button class="tab" data-m="venue" onclick="showManual('venue')">Venues</button>
+  </div>
+  <div class="none" id="none">Nothing matches that search in this manual. Try another word, or pick a different manual above.</div>
+
+<!-- ======================================================= ADMINISTRATORS ======================================================= -->
+<div class="manual" id="m-admin">
+  <h2>Administrator manual</h2>
+  <div class="intro">Administrators run the whole agency: team, bands, venues, bookings, money, approvals and billing. You can do everything a booking agent can do, plus the items below. Booking agents have their own manual with the day-to-day steps.</div>
+
+  <details open><summary>Your first day (checklist)</summary><div class="body">
+    <ol>
+      <li><b>Confirm your email and set your password</b> from the link sent when you started your trial.</li>
+      <li><b>Set the company time zone:</b> Admin Dashboard, scroll to <b>Company Settings</b>, choose the zone, press <span class="btn">Save</span>.</li>
+      <li><b>Add your team:</b> in <b>Team Logins</b> press <span class="btn">Add Team Login</span> for each person (see &ldquo;Team logins&rdquo; below).</li>
+      <li><b>Add bands.</b> For each band choose the agent or agents who book it and set its pay ranges.</li>
+      <li><b>Add venues</b> with their address, budget, preferences and exclusivity status.</li>
+      <li><b>Give portal logins</b> to bands and venues that should have them.</li>
+      <li>Ask each agent to name a <b>backup</b> (the Backup button) before their first holiday.</li>
+      <li><b>Subscribe</b> before the free trial ends (<b>Billing</b>). After the trial the account is read-only. Nothing is deleted.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>The Admin Dashboard: what you see</summary><div class="body">
+    <p><b>Top bar:</b> Help, Billing, Backup, the bell (notifications), the key button (change your password), Refresh and Sign Out. On a phone they all sit on one line and stay put when you scroll.</p>
+    <p><b>Button grid:</b> Add Band, Add Venue, Create Booking (green), then Band Directory, Venue Directory, Venue Map, All Bookings, My Bookings, Contracts, Messages and Advertising.</p>
+    <div class="tw"><table>
+      <tr><th>Panel</th><th>What it tells you</th></tr>
+      <tr><td>Approvals</td><td>Band setups and band or venue login requests waiting for you. Appears only when something is waiting.</td></tr>
+      <tr><td>Five summary cards</td><td>Agency earnings this month and this year, total band spend this year, total bookings, venues silent for 30+ days.</td></tr>
+      <tr><td>All Upcoming Bookings</td><td>Every agent's upcoming bookings. Switch 30d, 60d or 90d.</td></tr>
+      <tr><td>Venues Needing Contact</td><td>Venues that are not exclusive and have not been contacted in over 30 days (or never).</td></tr>
+      <tr><td>Commission by Agent</td><td>What each agent earned the agency. Month, Year or All Time.</td></tr>
+      <tr><td>Total Band Spend</td><td>What was paid to each band, before commission.</td></tr>
+      <tr><td>Open Weekends</td><td>Empty dates at venues that normally book music.</td></tr>
+      <tr><td>Recent Bookings</td><td>Newest bookings across the agency.</td></tr>
+      <tr><td>Open Venue Slots and Band Matches</td><td>Open dates paired with available bands in the right pay range. Press <span class="btn">Book</span> to create the booking.</td></tr>
+      <tr><td>Venue Performance</td><td>Per-venue results and scorecard points.</td></tr>
+      <tr><td>Company Settings, Team Logins</td><td>Time zone and everyone with a staff login.</td></tr>
+    </table></div>
+  </div></details>
+
+  <details><summary>Team logins: add, set a password, remove, restore, delete</summary><div class="body">
+    <h4>Add a team member</h4>
+    <ol>
+      <li>In <b>Team Logins</b> press <span class="btn">Add Team Login</span>.</li>
+      <li>Enter their name, email address (this is their username) and a starting password of at least 8 characters.</li>
+      <li>Choose <b>Booking Agent</b> for staff who book. Choose <b>Administrator</b> only for people who should see everything, including money.</li>
+      <li>Press Create and give the person their email and password. They can change the password with the key button.</li>
+    </ol>
+    <h4>Set a new password for someone</h4>
+    <p>Press <span class="btn">Set password</span> on their row, type a new password (8+ characters) and tell them. The old password can never be shown to anyone, because every password is stored scrambled.</p>
+    <h4>Remove someone who has left (reversible)</h4>
+    <ol>
+      <li>Press <span class="btn">Remove</span> on their row.</li>
+      <li>Choose a colleague to receive their bands and bookings.</li>
+      <li>Confirm. They are signed out and cannot log in. Nothing is deleted. They move to <b>Removed team members</b>.</li>
+    </ol>
+    <h4>Restore or delete permanently</h4>
+    <ul>
+      <li><span class="btn">Restore</span> lets a removed person log in again. Their old band assignments are not restored, so add them again where needed. Use Set password if they need a new one.</li>
+      <li><span class="btn">Delete permanently</span> erases the login and cannot be undone. Choose a colleague to receive their records.</li>
+    </ul>
+    <div class="note">You cannot remove or delete yourself, and there must always be at least one administrator.</div>
+  </div></details>
+
+  <details><summary>Approvals</summary><div class="body">
+    <p>When an agent adds a band, or asks for a band or venue portal login, it waits in <b>Approvals</b> at the top of your dashboard and you also get a bell notification.</p>
+    <ol>
+      <li>Open the item and review the details.</li>
+      <li>Press <span class="btn">Approve</span> or <span class="btn">Reject</span>.</li>
+      <li>Approving a band also approves any portal login requested with it. The agent is notified of your decision.</li>
+    </ol>
+    <p>Things you add yourself are live immediately and need no approval.</p>
+  </div></details>
+
+  <details><summary>Bands and venues (what is different for administrators)</summary><div class="body">
+    <ul>
+      <li><b>Assign agents:</b> on a band press <span class="btn">Agents</span>, choose the assigned agents and press <b>Save assigned agents</b>. Agents can only add temporary cover.</li>
+      <li><b>Portal logins are saved directly.</b> On a band or venue Edit screen the portal box shows the <b>current username</b>. To reset the password keep the username, type a new password and press <b>Save Portal Login</b>.</li>
+      <li><b>Archive and restore bands:</b> a band with bookings cannot be deleted, so it is archived (hidden from lists and suggestions, history kept). Only you can restore it: tick <b>Show archived</b> and press Restore.</li>
+      <li><b>Delete a scorecard point:</b> only administrators can delete a saved point (it is logged).</li>
+      <li><b>Commission and pay</b> are visible to you for every booking.</li>
+    </ul>
+    <p>All other steps for bands and venues are in the Booking Agents manual.</p>
+  </div></details>
+
+  <details><summary>Bookings, contracts and deleting</summary><div class="body">
+    <ul>
+      <li>You can view and edit <b>any</b> booking, including pay and commission.</li>
+      <li>You can delete any booking, <b>including one whose contract is signed</b>. Agents cannot delete a booking once its contract is signed. An unsigned contract is deleted together with its booking.</li>
+      <li>On the Contracts page you can reassign who manages a contract, copy sign links and read both message threads.</li>
+      <li>Use <b>Mark Cancelled</b> instead of deleting when you want to keep the record.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Messaging: what you can see</summary><div class="body">
+    <p>You can create channels, send direct messages and talk to bands and venues like any agent. You can also <b>read every band and venue conversation</b> and delete any message. In a channel use <b>Members &amp; settings</b> to add or remove people, rename it or delete it.</p>
+  </div></details>
+
+  <details><summary>Weekly advertising: settings only you control</summary><div class="body">
+    <ol>
+      <li>Open <b>Advertising</b>, then <b>Settings &amp; Log</b>. Choose the <b>send day</b> and <b>send time</b>, and enter the <b>mailing address</b> that appears at the bottom of every ad. No ad is sent until an address is saved. Press <b>Save settings</b>.</li>
+      <li>Open <b>The 5 Emails</b>. Edit each ad&rsquo;s subject and body (you can use {{venue_name}}, {{contact_name}}, {{agency}}, {{agent_name}}). Press <b>Save ad</b>, or <b>Restore original wording</b>.</li>
+      <li>Check <b>Recent sends</b> now and then for failures.</li>
+    </ol>
+    <div class="note">Only claim things that are true for your agency. Every ad carries a one-click unsubscribe link.</div>
+  </div></details>
+
+  <details><summary>Billing, free trial and read-only mode</summary><div class="body">
+    <p>Only administrators can open <b>Billing</b>. It shows the plan status and renewal date.</p>
+    <ul>
+      <li><span class="btn">Subscribe now</span> opens secure checkout for the monthly plan.</li>
+      <li><span class="btn">Manage billing</span> opens the payment portal to change the card, see invoices or cancel.</li>
+      <li>A coloured bar on pages shows days left in the trial. When the trial ends, or a subscription is canceled, the account becomes <b>read-only</b>: everyone can look but nothing can be changed. Subscribing restores everything. Nothing is ever deleted.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Login help: when someone is locked out</summary><div class="body">
+    <div class="tw"><table>
+      <tr><th>Situation</th><th>What to do</th></tr>
+      <tr><td>Team member forgot their password</td><td>They can use <b>Forgot username or password?</b> on the login page. Or press <b>Set password</b> on their row.</td></tr>
+      <tr><td>Band or venue forgot their username</td><td>Open the band or venue&rsquo;s Edit screen: the username is shown to you.</td></tr>
+      <tr><td>Band or venue forgot their password</td><td>Edit screen: keep the username, type a new password, press Save Portal Login, tell them.</td></tr>
+      <tr><td>Forgot-password email not arriving</td><td>Check spam and Promotions. The email goes to the address on the staff, band or venue record, so make sure it is correct. Links work once and expire after an hour.</td></tr>
+      <tr><td>You lost your own access</td><td>Use Forgot username or password. If you also lost the email, ask whoever manages the Supabase account to reset your login.</td></tr>
+    </table></div>
+    <div class="warn">Nobody, including you, can look up an existing password. Always set a new one.</div>
+  </div></details>
+
+  <details><summary>When someone leaves the company</summary><div class="body">
+    <ol>
+      <li>Team Logins: press <b>Remove</b> on their row and hand their work to a colleague.</li>
+      <li>Add a colleague as <b>cover</b> on their bands (Bands, Agents) if needed.</li>
+      <li>If they knew any band or venue portal password, change it on that band or venue.</li>
+      <li>Leave them removed rather than deleted so history stays. Use Restore if they return.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Weekly and monthly routine</summary><div class="body">
+    <h4>Every week</h4>
+    <ul><li>Clear <b>Approvals</b>.</li><li>Review <b>Venues Needing Contact</b> and <b>Open Venue Slots</b>.</li><li>Check <b>Contracts</b> for anything stuck in Awaiting Venue or Awaiting Band.</li><li>Look at the Advertising log for failed sends.</li><li>Read unread <b>Messages</b>, including band and venue threads.</li></ul>
+    <h4>Every month</h4>
+    <ul><li>Review the team list and remove anyone who left.</li><li>Check that agents have named a backup before time off.</li><li>Check Billing.</li><li>Make sure band and venue email addresses are current.</li><li>Look at scorecards for repeat cancellations.</li></ul>
+  </div></details>
+
+  <details><summary>Roles and rules reference</summary><div class="body">
+    <p>The full permissions table is on the <a href="roles.html">Roles Guide</a> page. Everything on it is enforced by the system itself, not just hidden on screen.</p>
+  </div></details>
+</div>
+
+<!-- ======================================================= BOOKING AGENTS ======================================================= -->
+<div class="manual" id="m-agent">
+  <h2>Booking agent manual</h2>
+  <div class="intro">Booking agents book bands into venues and look after their own bookings, contracts and money. Your administrator creates your login. You cannot see other agents&rsquo; pay or contracts unless you are named as their backup.</div>
+
+  <details open><summary>Logging in, your password and signing out</summary><div class="body">
+    <ol>
+      <li>Open gigmatrix.co (or the phone app). On the <b>Team</b> tab enter your email and password, then press <b>Log In</b>.</li>
+      <li>To change your password press the <b>key button</b> in the top bar. Enter your current password, then the new one twice (8+ characters).</li>
+      <li>Forgot it? Press <b>Forgot username or password?</b> on the login page and enter your email. A link arrives by email and works once for an hour. Your username is your email address.</li>
+      <li>You are signed out automatically after 30 minutes of no activity. Use <b>Sign Out</b> when you finish.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Your dashboard</summary><div class="body">
+    <p>The top bar has Help, Backup, the bell, the key (password), Refresh and Sign Out. Below are the shortcut buttons: Add Band, Add Venue, Create Booking, Band Directory, Venue Directory, Venue Map, All Bookings, My Bookings, Contracts, Messages and Advertising.</p>
+    <ul>
+      <li><b>Summary cards:</b> active bands booked, venues worked with, venues silent 30+ days.</li>
+      <li><b>Upcoming Bookings:</b> your own upcoming gigs.</li>
+      <li><b>Venues to Contact:</b> venues that need a follow-up.</li>
+      <li><b>Open Weekends at Your Venues:</b> empty dates where you already book.</li>
+      <li><b>Earnings Breakdown:</b> your own commission and band pay.</li>
+      <li><b>Open Venue Slots and Band Matches:</b> press <span class="btn">Book</span> to start a booking for a good match.</li>
+      <li><b>The bell:</b> venue requests for your bands and decisions on things you submitted. Tap one to go straight to it.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>A typical working day</summary><div class="body">
+    <ol>
+      <li>Log in and open the bell. Handle venue requests first.</li>
+      <li>Check Open Venue Slots and Band Matches. Press Book where it fits.</li>
+      <li>Check Venues to Contact. Open the Venue Map, tap the venue and send the flyer or log a contact.</li>
+      <li>Keep the availability of your bands current.</li>
+      <li>Read Messages from bands, venues and teammates.</li>
+      <li>Check Contracts for anything waiting on a signature.</li>
+      <li>Before time off, set a Backup and add cover on your bands.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Adding a band</summary><div class="body">
+    <ol>
+      <li>Press <b>Add Band</b> (dashboard) or <b>+ Add Band</b> on the Band Directory.</li>
+      <li>Fill every starred field: band name, contact name, email, phone, the three pay ranges (clubs with sound/lights, clubs without, private party), agency commission, band size, genres, number of members and typical draw.</li>
+      <li>The band&rsquo;s <b>rating</b> is automatic from the draw: A = 150+, B = 75&ndash;149, C = 40&ndash;74, D = 25&ndash;39.</li>
+      <li>Choose the <b>agent or agents</b> who will book this band (at least one).</li>
+      <li>Optionally request a portal login (username and password).</li>
+      <li>Press <b>Add Band</b>. It goes to an administrator for approval and you are notified of the decision.</li>
+    </ol>
+    <div class="note">The email on the band is where contracts, confirmations and password help are sent. Double-check it.</div>
+  </div></details>
+
+  <details><summary>Band availability, cover and archiving</summary><div class="body">
+    <h4>Set a band&rsquo;s available dates</h4>
+    <ol>
+      <li>On the Band Directory press <b>Availability</b> on the band.</li>
+      <li>Click each day the band is free. Click a day that is already available to remove it. Booked days (red) cannot change.</li>
+      <li>Add a note if useful and press <b>Save Changes</b>. Venues with matching open dates and the right settings can be emailed automatically.</li>
+    </ol>
+    <h4>Cover while you are away</h4>
+    <p>Press <b>Agents</b> on the band, then <b>Add cover agent</b>, choose a colleague and an optional <b>Cover ends on</b> date. Requests for that band then also reach your colleague. You can also press <b>Remove me</b> from a band.</p>
+    <h4>Delete or archive</h4>
+    <p>A band with no bookings can be deleted. A band with bookings is archived instead (hidden, history kept). Only an administrator can restore it.</p>
+  </div></details>
+
+  <details><summary>Adding and managing venues</summary><div class="body">
+    <ol>
+      <li>Press <b>Add Venue</b>. Fill the starred fields: category, name, contact, phone, email, full address, capacity, sound system, stage lighting, exclusivity status, preferred genres and pay budget per show.</li>
+      <li>Set optional preferences: minimum band draw and rating, preferred band sizes, booking nights, travel preference, notes.</li>
+      <li>Press <b>Add Venue to Directory</b>. The map point is found from the address.</li>
+    </ol>
+    <div class="tw"><table>
+      <tr><th>Exclusivity</th><th>Meaning</th><th>Map colour</th></tr>
+      <tr><td>Exclusive</td><td>Books only through Gig Matrix</td><td>Green</td></tr>
+      <tr><td>Shared</td><td>Books with us and other agencies</td><td>Yellow</td></tr>
+      <tr><td>Competitor Only</td><td>Uses other agencies only</td><td>Red</td></tr>
+      <tr><td>No Agency</td><td>Not using any agency</td><td>Blue</td></tr>
+    </table></div>
+    <p>Press <b>Schedule</b> on a venue to set its weekly music days, number of slots and times. It drives Open Weekends and Open Slots.</p>
+  </div></details>
+
+  <details><summary>Creating a booking</summary><div class="body">
+    <ol>
+      <li>Press <b>Create Booking</b>, or start from a bell request or a <b>Book</b> button (venue, band and date fill in for you).</li>
+      <li>Choose the <b>venue</b> and <b>band</b>.</li>
+      <li>Pick the <b>date</b>. An orange warning appears if that venue already has a booking that day.</li>
+      <li>Set the <b>status</b> (Tentative, Pending, Confirmed), <b>start and end time</b> (venue&rsquo;s local time) and who provides <b>sound and lights</b>.</li>
+      <li>Choose the kind of gig to load the band&rsquo;s <b>pay</b>, adjust if the deal differs, and check the <b>commission %</b>.</li>
+      <li>Leave <b>Send confirmation email to band</b> ticked if the band should get one.</li>
+      <li>Choose the contract option: <b>Send As-Is</b>, <b>Edit Before Sending</b>, or <b>Don&rsquo;t Send Yet</b>.</li>
+      <li>Press <b>Create Booking</b>.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Seeing, changing and deleting bookings</summary><div class="body">
+    <ul>
+      <li><b>All Bookings</b> shows everyone&rsquo;s bookings so nobody double-books; <b>My Bookings</b> shows yours. Switch <b>List</b> or <b>Calendar</b>.</li>
+      <li>Pay and commission show only on your own bookings, or ones you cover as a backup.</li>
+      <li><b>Edit</b> a booking, then <b>Save Booking</b>. <b>Mark Cancelled</b> keeps the record but removes it from earnings.</li>
+      <li><b>Delete</b> removes it permanently. If its contract is already signed only an administrator can delete it.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Contracts</summary><div class="body">
+    <ol>
+      <li>The <b>venue signs first</b>. Its link is emailed when the contract is sent. The band&rsquo;s link unlocks after the venue signs.</li>
+      <li>Each signer types their full legal name and presses <b>Sign Agreement</b>. When both have signed the status is <b>Signed</b>.</li>
+    </ol>
+    <div class="tw"><table>
+      <tr><th>Status</th><th>Meaning</th></tr>
+      <tr><td>Pending Review</td><td>Created but not sent</td></tr>
+      <tr><td>Awaiting Venue</td><td>Sent; venue has not signed</td></tr>
+      <tr><td>Awaiting Band</td><td>Venue signed; band has not</td></tr>
+      <tr><td>Signed</td><td>Complete</td></tr>
+    </table></div>
+    <p>On the <b>Contracts</b> page open a row to <b>Reassign</b> it, edit the text before signing, <b>Copy</b> the Venue or Band sign link (send it by text if an email was missed) and answer the <b>Band Messages</b> and <b>Venue Messages</b> threads. The two threads are separate; the band and venue never see each other&rsquo;s.</p>
+  </div></details>
+
+  <details><summary>Venue requests</summary><div class="body">
+    <p>A venue can search for bands and send a request. You get a bell notification for each request on your bands. Tap it to open <b>Create Booking</b> with the venue and band filled in, confirm the deal and create the booking. The venue never sees your band&rsquo;s contact details.</p>
+  </div></details>
+
+  <details><summary>Venue Map and contacting venues</summary><div class="body">
+    <ol>
+      <li>Open <b>Venue Map</b>. Pins are coloured by exclusivity. Tap a legend chip to hide a colour; <b>Fit All</b> zooms out.</li>
+      <li>Tap a pin or a name in the list (use <b>Search venues</b>) to see details.</li>
+      <li>Press <b>Send Gig Matrix Flyer</b> to email the flyer and log the contact, or <b>Mark as Contacted (No Email)</b> to log it only.</li>
+      <li>Venues marked &ldquo;Never&rdquo; or &ldquo;45d ago&rdquo; need attention. Add notes in the venue&rsquo;s contact log.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Scorecards (reliability points)</summary><div class="body">
+    <p>If a band or venue cancels you can add a <b>point</b> with a required description. Grade comes from active points: 0&ndash;2 = A, 3 = B, 4 = C, 5 = D, 6+ = F. Every six months without a new cancellation the oldest point drops off. Staff can email a scorecard to the band or venue. Only an administrator can delete a saved point. Bands and venues never see their points unless you email them.</p>
+  </div></details>
+
+  <details><summary>Messages</summary><div class="body">
+    <ul>
+      <li><b>Channels</b> are group chats for staff. Press <b>+</b> beside Channels to create one, name it, optionally make it Private and add people.</li>
+      <li><b>Direct messages:</b> press <b>+</b> beside Direct messages and pick a colleague.</li>
+      <li><b>Bands &amp; venues:</b> press <b>+</b> and pick one you are assigned to. They see your message in their portal and can reply.</li>
+      <li>You can delete your own messages. New messages show a count on the Messages button.</li>
+    </ul>
+    <div class="note">You are not emailed when a band or venue messages you, so check the Messages button regularly.</div>
+  </div></details>
+
+  <details><summary>Weekly advertising to venues</summary><div class="body">
+    <ol>
+      <li>Open <b>Advertising</b> and the <b>Venues</b> tab.</li>
+      <li>Choose <b>The whole roster</b> or <b>Only the bands I pick</b> for the bands shown in the ads.</li>
+      <li>Tick the venues that have not booked yet and press <b>Turn on weekly ads for checked venues</b>. Use <b>Pause checked venues</b> to stop.</li>
+      <li>Press <b>Test to me</b> first to see the email. It may land in the Promotions tab.</li>
+    </ol>
+    <p>Each venue gets one email a week, rotating through five ads. It stops when the venue books or unsubscribes. Replies come to you. Only administrators edit the ad wording, send day and mailing address.</p>
+  </div></details>
+
+  <details><summary>Portal logins for bands and venues</summary><div class="body">
+    <p>On a band or venue Edit screen use the <b>Portal Login</b> box to enter a username and password and press <b>Request Portal Login (admin approval)</b>. An administrator approves it and then it works. Give the band or venue the address gigmatrix.co, the <b>Venue / Band</b> tab, their username and their password. Usernames must be unique.</p>
+  </div></details>
+
+  <details><summary>Backup agent and time off</summary><div class="body">
+    <ol>
+      <li>Press <b>Backup</b>, choose a colleague, optionally set an end date and save. They can see pay and contracts for your bookings and fix details, but cannot delete them.</li>
+      <li>Also add them as <b>cover</b> on each of your bands so venue requests reach them.</li>
+      <li>Remove the backup any time from the same box. It ends automatically on the end date.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>What you can and cannot see</summary><div class="body">
+    <ul>
+      <li>You can see every booking&rsquo;s venue, band, date, time and status.</li>
+      <li>You see pay, commission and contracts only for your own bookings or those you cover.</li>
+      <li>You cannot create logins, approve requests, see agency-wide earnings or see administrators&rsquo; email addresses.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Something is not working</summary><div class="body">
+    <div class="tw"><table>
+      <tr><th>Problem</th><th>Try this</th></tr>
+      <tr><td>Phone app shows old screens</td><td>Phone Settings, Apps, Gig Matrix, Storage, Clear cache, then reopen.</td></tr>
+      <tr><td>&ldquo;This login is not active&rdquo;</td><td>Ask an administrator to check your login.</td></tr>
+      <tr><td>Everything is read-only</td><td>The trial ended or the subscription lapsed. Tell an administrator.</td></tr>
+      <tr><td>A venue says the contract email never came</td><td>Open the contract, copy the sign link and send it another way. Check the venue&rsquo;s email.</td></tr>
+      <tr><td>Venue missing from the map</td><td>Check its address, city, state and zip on the venue and save again.</td></tr>
+    </table></div>
+    <p>Still stuck? Email <b>admin@gigmatrix.co</b> with the page name and what you saw.</p>
+  </div></details>
+</div>
+
+<!-- ======================================================= BANDS ======================================================= -->
+<div class="manual" id="m-band">
+  <h2>Band manual</h2>
+  <div class="intro">Your band&rsquo;s page shows your gigs, lets you tell us which dates you are free, and lets you message your booking agents. Everything goes through your agents, who book the shows.</div>
+
+  <details open><summary>Logging in</summary><div class="body">
+    <ol>
+      <li>Go to gigmatrix.co (or open the Gig Matrix app).</li>
+      <li>Press the <b>Venue / Band</b> tab.</li>
+      <li>Enter the <b>username</b> and <b>password</b> your booking agent gave you and press <b>Log In</b>.</li>
+    </ol>
+    <p>You are signed out after 30 minutes of no activity, or when you press <b>Sign Out</b>.</p>
+  </div></details>
+
+  <details><summary>Change your password or get help signing in</summary><div class="body">
+    <h4>Change your password</h4>
+    <ol>
+      <li>Log in and press the <b>key button</b> in the top bar.</li>
+      <li>Enter your current password, then a new one (8+ characters) twice.</li>
+      <li>Press <b>Change password</b>.</li>
+    </ol>
+    <h4>Forgot your username or password</h4>
+    <ol>
+      <li>On the login page press <b>Forgot username or password?</b> (use the Venue / Band tab).</li>
+      <li>Enter your username, or the email address your agent has on file for your band.</li>
+      <li>Press <b>Email me my login help</b>. You will get an email with your username and a button to choose a new password. It works once and expires in an hour. Check your spam or Promotions folder.</li>
+    </ol>
+    <div class="note">If the email never comes, ask your booking agent to confirm the email on file for your band, or to set a new password for you.</div>
+  </div></details>
+
+  <details><summary>My Gigs</summary><div class="body">
+    <ul>
+      <li>The top shows your <b>Total Gigs, Confirmed, Pending, This Month</b> and <b>Total Earnings</b>. Earnings are your band&rsquo;s own pay.</li>
+      <li>The calendar shows your gigs. Use <b>&lsaquo; &rsaquo;</b> to change month and <b>Today</b> to come back.</li>
+      <li>Tap a gig to see its <b>Gig Details</b>: venue, date, time and your pay.</li>
+      <li>Press <b>Add my upcoming gigs to Google Calendar</b> to copy them to your own calendar.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>My Availability (tell us the dates you are free)</summary><div class="body">
+    <p>Keeping this up to date is the best way to get booked. Venues with open dates see the bands that are free.</p>
+    <ol>
+      <li>Press <b>My Availability</b>.</li>
+      <li>Click each date you are free. It turns selected.</li>
+      <li>To take a date back off, click a date that is already submitted. It shows as &ldquo;will be removed&rdquo;.</li>
+      <li>Add a <b>Note to Agent</b> if you want (for example &ldquo;only after 8pm&rdquo;).</li>
+      <li>Press <b>Submit Availability</b>.</li>
+    </ol>
+    <div class="note">Dates already booked cannot be changed. Talk to your agent about those.</div>
+    <p>The page shows when your dates were last sent and lists everything &ldquo;Currently On File&rdquo;.</p>
+  </div></details>
+
+  <details><summary>Connecting Google Calendar</summary><div class="body">
+    <ol>
+      <li>Press <b>Google Calendar</b>, then <b>Connect with Google</b> and allow access.</li>
+      <li>New gigs are added to your calendar automatically, and your busy times are respected when venues look for bands.</li>
+      <li>Your other calendar events appear in My Gigs as purple items.</li>
+      <li>Press <b>Disconnect</b> any time to stop.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Messages</summary><div class="body">
+    <p>Press <b>Messages</b> to talk with your booking agents. Pick an agent from the list, read the conversation and type a reply. You can only message the agents assigned to your band, and nobody else can read your messages except your agents and the agency administrator.</p>
+  </div></details>
+
+  <details><summary>Signing a performance agreement</summary><div class="body">
+    <p>When a gig is booked you receive an email with a private link to the contract. You do not need to log in.</p>
+    <ol>
+      <li>The <b>venue signs first</b>. Your link becomes active after that. If it does not open yet, wait for the venue.</li>
+      <li>Open your link and read the agreement.</li>
+      <li>Type your <b>full legal name</b> and press <b>Sign Agreement</b>.</li>
+      <li>Have a question or need a change? Use the <b>Questions or need a change?</b> box at the bottom. Your agent sees it right away. The venue cannot see your messages.</li>
+    </ol>
+    <div class="note">If you lose the email, ask your agent to send the link again.</div>
+  </div></details>
+
+  <details><summary>What you can and cannot see</summary><div class="body">
+    <ul>
+      <li>You see only your own gigs, availability and pay.</li>
+      <li>You cannot see other bands, venues&rsquo; private information, or the agency&rsquo;s finances.</li>
+      <li>You cannot create or change bookings. Ask your agent.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Questions people ask</summary><div class="body">
+    <div class="tw"><table>
+      <tr><th>Question</th><th>Answer</th></tr>
+      <tr><td>I cannot log in</td><td>Check you are on the <b>Venue / Band</b> tab and your username and password are right. Use Forgot username or password?, or ask your agent.</td></tr>
+      <tr><td>A gig is missing</td><td>Ask your agent. Only booked gigs appear.</td></tr>
+      <tr><td>I need to cancel a gig</td><td>Message your agent as soon as possible. Cancellations can affect your reliability score.</td></tr>
+      <tr><td>The app looks out of date</td><td>Phone Settings, Apps, Gig Matrix, Storage, Clear cache.</td></tr>
+    </table></div>
+    <p>Email <b>admin@gigmatrix.co</b> if you need more help.</p>
+  </div></details>
+</div>
+
+<!-- ======================================================= VENUES ======================================================= -->
+<div class="manual" id="m-venue">
+  <h2>Venue manual</h2>
+  <div class="intro">Your venue page shows your bookings, suggests bands that fit what you like, lets you request a band, and lets you set your weekly music schedule. Your booking agent handles the details.</div>
+
+  <details open><summary>Logging in</summary><div class="body">
+    <ol>
+      <li>Go to gigmatrix.co (or open the Gig Matrix app).</li>
+      <li>Press the <b>Venue / Band</b> tab.</li>
+      <li>Enter the <b>username</b> and <b>password</b> your booking agent gave you and press <b>Log In</b>.</li>
+    </ol>
+    <p>You are signed out after 30 minutes of no activity, or when you press <b>Sign Out</b>.</p>
+  </div></details>
+
+  <details><summary>Change your password or get help signing in</summary><div class="body">
+    <h4>Change your password</h4>
+    <ol>
+      <li>Log in and press the <b>key button</b> in the top bar.</li>
+      <li>Enter your current password, then a new one (8+ characters) twice.</li>
+      <li>Press <b>Change password</b>.</li>
+    </ol>
+    <h4>Forgot your username or password</h4>
+    <ol>
+      <li>On the login page press <b>Forgot username or password?</b> (Venue / Band tab).</li>
+      <li>Enter your username, or the email address your agent has on file for your venue.</li>
+      <li>Press <b>Email me my login help</b>. You will get your username and a button to choose a new password. It works once and expires in an hour. Check spam or Promotions.</li>
+    </ol>
+    <div class="note">If no email arrives, ask your booking agent to check the email on file for your venue, or to set a new password.</div>
+  </div></details>
+
+  <details><summary>Bookings Calendar</summary><div class="body">
+    <ul>
+      <li>The top shows <b>Total Bookings, Confirmed, Pending</b> and <b>This Month</b>.</li>
+      <li>The calendar shows your bookings: confirmed and pending have different colours. Use <b>&lsaquo; &rsaquo;</b> and <b>Today</b> to move around.</li>
+      <li>Tap a booking to see its <b>Booking Details</b>: band, date and time.</li>
+    </ul>
+    <div class="note">Band contact details and the band&rsquo;s pay are never shown. Your agent handles those.</div>
+  </div></details>
+
+  <details><summary>Band Suggestions</summary><div class="body">
+    <p>Gig Matrix suggests bands that match your preferences and are free on your music days. When new matches appear a banner says <b>Band matches found!</b>.</p>
+    <ol>
+      <li>Press <b>See Suggestions</b> (or the <b>Band Suggestions</b> tab).</li>
+      <li>Look at the bands and dates offered.</li>
+      <li>Press <b>Request This Band</b> on one you like. The band&rsquo;s agents are told and will contact you to confirm.</li>
+    </ol>
+    <p>Suggestions appear only for dates you are free. Connect your Google Calendar to make that more accurate.</p>
+  </div></details>
+
+  <details><summary>Find Bands (request a band for a date)</summary><div class="body">
+    <ol>
+      <li>Press <b>Find Bands</b>.</li>
+      <li>Enter the <b>event date</b>, <b>event type</b> (public show, private party, corporate event, festival, wedding, other), <b>start and end time</b> and your <b>budget range</b>.</li>
+      <li>Choose the <b>genres</b> you want, a <b>minimum band rating</b> and whether you provide sound and lights or the band brings its own.</li>
+      <li>Add any <b>additional requirements</b>, then press <b>Find Bands</b>.</li>
+      <li>Press <b>Request Booking</b> on a band. Their agents are notified. The booking is confirmed by an agent, not automatically.</li>
+    </ol>
+    <p>If nothing is found, widen your budget, date or genres and use <b>New Search</b>.</p>
+  </div></details>
+
+  <details><summary>My Schedule (your weekly music days)</summary><div class="body">
+    <ol>
+      <li>Press <b>My Schedule</b> (or <b>Set Up My Schedule</b>).</li>
+      <li>Click each weekday your venue books live music.</li>
+      <li>For each active day choose how many music slots it has, then set the <b>start and end time</b> of each slot.</li>
+      <li>Press <b>Save Schedule</b>. <b>Clear All</b> starts over.</li>
+    </ol>
+    <p>This helps your agent and the matching system know your usual nights.</p>
+  </div></details>
+
+  <details><summary>My Preferences</summary><div class="body">
+    <p>Press <b>My Preferences</b> to update what you want. You can change:</p>
+    <ul>
+      <li>Contact name, email and phone.</li>
+      <li>Pay budget per show (low and high).</li>
+      <li>Whether you have a sound system and stage lighting.</li>
+      <li>Preferred genres and band sizes, minimum band rating, travel preference, minimum draw and notes.</li>
+    </ul>
+    <p>Press <b>Save Preferences</b>. Your venue name, address and capacity are managed by your booking agent, so ask them to change those.</p>
+    <div class="tip">Keep your email current. Contracts and password help are sent to the email on file.</div>
+  </div></details>
+
+  <details><summary>Connecting Google Calendar</summary><div class="body">
+    <ol>
+      <li>Press <b>Google Calendar</b>, then <b>Connect with Google</b> and allow access.</li>
+      <li>Your schedule days are cross-checked against your real calendar, and band suggestions only show dates you are free.</li>
+      <li>Your calendar events appear on the Bookings Calendar as purple items.</li>
+      <li>Press <b>Disconnect</b> to stop.</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Messages</summary><div class="body">
+    <p>Press <b>Messages</b> to talk with your booking agents. Pick an agent, read the conversation and reply. You can only message the agents assigned to your venue.</p>
+  </div></details>
+
+  <details><summary>Signing a performance agreement</summary><div class="body">
+    <p>When a booking is made you get an email with a private link to the contract. You do not need to log in.</p>
+    <ol>
+      <li><b>You sign first.</b> The band signs after you.</li>
+      <li>Open your link and read the agreement.</li>
+      <li>Type your <b>full legal name</b> and press <b>Sign Agreement</b>.</li>
+      <li>Need a change? Use <b>Questions or need a change?</b> at the bottom. Your agent sees it right away. The band cannot see your messages.</li>
+    </ol>
+    <div class="note">If the email did not arrive, check your spam folder or ask your agent to send the link again.</div>
+  </div></details>
+
+  <details><summary>Questions people ask</summary><div class="body">
+    <div class="tw"><table>
+      <tr><th>Question</th><th>Answer</th></tr>
+      <tr><td>I cannot log in</td><td>Check you are on the <b>Venue / Band</b> tab and the username and password are right. Use Forgot username or password?, or ask your agent.</td></tr>
+      <tr><td>Can I see a band&rsquo;s phone or email?</td><td>No. Your agent handles all contact with the band.</td></tr>
+      <tr><td>I got a weekly email from Gig Matrix</td><td>It is an advertising email from your booking agency. Use the unsubscribe link at the bottom to stop it.</td></tr>
+      <tr><td>The app looks out of date</td><td>Phone Settings, Apps, Gig Matrix, Storage, Clear cache.</td></tr>
+    </table></div>
+    <p>Email <b>admin@gigmatrix.co</b> if you need more help.</p>
+  </div></details>
+</div>
+
+  <div class="foot">Gig Matrix &middot; <a href="terms.html">Terms</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="roles.html">Roles Guide</a> &middot; Support: admin@gigmatrix.co</div>
+</div>
+
+<script src="config.js"></script>
+<script>
+  var home = 'login.html';
+  var ROLE_TABS = ['admin','agent','band','venue'];
+  var allowed = ROLE_TABS.slice();
+  var current = 'agent';
+
+  function showManual(m) {
+    current = m;
+    document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('on', t.dataset.m === m); });
+    document.querySelectorAll('.manual').forEach(function(x){ x.classList.toggle('on', x.id === 'm-' + m); });
+    runSearch();
+    try { history.replaceState(null, '', '#' + m); } catch (e) {}
+  }
+
+  function setAllowed(list, def) {
+    allowed = list;
+    document.querySelectorAll('.tab').forEach(function(t){ t.style.display = list.indexOf(t.dataset.m) === -1 ? 'none' : ''; });
+    if (list.length === 1) document.getElementById('tabs').style.display = 'none';
+    var h = (location.hash || '').replace('#','');
+    showManual(list.indexOf(h) !== -1 ? h : def);
+  }
+
+  function runSearch() {
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    var man = document.getElementById('m-' + current);
+    var shown = 0;
+    man.querySelectorAll('details').forEach(function(d) {
+      var hit = !q || d.textContent.toLowerCase().indexOf(q) !== -1;
+      d.style.display = hit ? '' : 'none';
+      if (q && hit) d.open = true;
+      if (hit) shown++;
+    });
+    document.getElementById('none').style.display = (q && !shown) ? 'block' : 'none';
+  }
+
+  function goBack() {
+    if (history.length > 1 && document.referrer) { history.back(); } else { window.location.href = home; }
+  }
+
+  (async function init() {
+    var ptype = null, ptoken = null;
+    try { ptype = sessionStorage.getItem('gm_portal_type'); ptoken = sessionStorage.getItem('gm_portal_token'); } catch (e) {}
+    if (ptoken && ptype === 'band')  { home = 'band-portal.html';  setAllowed(['band'], 'band');   return; }
+    if (ptoken && ptype === 'venue') { home = 'venue-portal.html'; setAllowed(['venue'], 'venue'); return; }
+    try {
+      var s = (await sb.auth.getSession()).data.session;
+      if (s) {
+        var p = await sb.from('profiles').select('role').eq('id', s.user.id).maybeSingle();
+        var role = p.data && p.data.role;
+        if (role === 'admin' || role === 'owner') { home = 'admin-dashboard.html'; setAllowed(['admin','agent','band','venue'], 'admin'); return; }
+        if (role) { home = 'dashboard.html'; setAllowed(['agent','band','venue'], 'agent'); return; }
+      }
+    } catch (e) {}
+    setAllowed(ROLE_TABS, 'agent');   // not logged in: show everything
+  })();
+</script>
+</body>
+</html>
