@@ -601,6 +601,15 @@
       document.getElementById('bPortalUsername').value = '';
       document.getElementById('bPortalPassword').value = '';
       document.getElementById('bandPortalLoginStatus').textContent = '';
+      if (isAdminRole()) {
+        sb.rpc('admin_get_portal_login', { p_owner_type: 'band', p_owner_id: id }).then(function(r) {
+          if (editingBandId !== id || r.error || !r.data) return;
+          document.getElementById('bPortalUsername').value = r.data;
+          var st = document.getElementById('bandPortalLoginStatus');
+          st.style.color = '#6b5e48';
+          st.textContent = 'Current username shown. Passwords are stored scrambled and cannot be viewed \u2014 type a new password to reset it.';
+        });
+      }
 
       document.getElementById('bName').value              = b.name || '';
       document.getElementById('bContactName').value        = b.contact_name || '';
